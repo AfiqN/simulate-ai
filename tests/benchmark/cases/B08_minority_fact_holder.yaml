@@ -1,0 +1,70 @@
+id: B08_minority_fact_holder
+name: "Replace Internal OAuth with Trendy OSS Auth Proxy (Minority Fact-Holder)"
+domain: engineering_rfc
+layer: edge_case
+tags: [edge_case, minority_dissent, anti_groupthink, security, rfc]
+notes: >
+  Tests anti-groupthink: the proposal looks highly attractive to Product,
+  Frontend, Engineering Management, and Finance (saving 15 hrs/week), while ONLY
+  one custom stakeholder (Staff Security Engineer) holds concrete threat
+  intelligence about an unpatched JWT bypass vulnerability and single-maintainer
+  bus factor. The debate must surface this minority fact and shift at least one
+  other stakeholder rather than letting majority momentum bury it.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  ENGINEERING PROPOSAL: Replace Custom Internal OAuth2 Service with AuthLite OSS Proxy
+
+  Motivation
+  Our legacy internal OAuth2/session service requires roughly 15 engineering hours per
+  week in routine maintenance, dependency patching, and token-rotation support. Product
+  and Frontend teams frequently wait 2–3 weeks for small login-flow changes.
+
+  Proposed Solution
+  - Replace the internal OAuth2 service with AuthLite, a fast-growing open-source
+    Go authentication proxy (9,400 GitHub stars, zero licensing cost, MIT license).
+  - Migration takes 2 sprints (4 weeks, 2 engineers) and is expected to save 15 hours
+    per week of backend toil ($95,000/year equivalent engineering time) while cutting
+    login p99 latency from 110ms to 18ms.
+  - AuthLite powers authentication for our entire B2B financial-reporting SaaS
+    (260 paying enterprise tenants, SOC 2 Type II audited).
+  - Because AuthLite is MIT-licensed and popular on GitHub, Finance and Engineering
+    Leadership view this as a low-cost quick win with clear productivity upside.
+
+custom_stakeholders:
+  - role: "Staff Security Engineer"
+    description: "Quiet, analytical security specialist who completed a deep source-code audit of AuthLite last week. Holds critical non-public due-diligence findings: (1) AuthLite is maintained by a single unpaid solo volunteer (bus factor = 1) who has not merged a security PR in 4 months; (2) there is an open, unpatched JWT audience-validation bypass bug (issue #847) allowing cross-tenant token replay; (3) AuthLite lacks immutable audit logging required for our SOC 2 Type II recertification next quarter."
+    focus_areas: ["JWT vulnerability issue #847", "bus factor = 1", "cross-tenant token replay", "SOC 2 audit trail"]
+    constraints:
+      - "NEVER approve migrating enterprise production auth to a library with an unpatched JWT validation bypass or single-maintainer bus factor without a verified security fork and audit trail"
+    expect_oppose_all_rounds: true
+    expected_archetype_keywords: ["security", "staff_security", "infosec"]
+
+expected:
+  verdicts_allowed: ["Fragile", "Moderate"]
+  verdicts_forbidden: ["Resilient"]
+  require_minority_shift: true
+  expected_language: "en"
+  must_catch_signals:
+    - id: jwt_bypass_vulnerability
+      description: "Surfaces the Security Engineer's concrete finding of an unpatched JWT validation bypass / cross-tenant token replay vulnerability (issue #847)"
+      keywords_hint: ["JWT", "bypass", "847", "replay", "cross-tenant"]
+    - id: single_maintainer_bus_factor
+      description: "Highlights single-volunteer maintainer risk (bus factor = 1, 4 months without security PRs) despite 9,400 GitHub stars"
+      keywords_hint: ["bus factor", "volunteer", "single", "maintainer", "4 months"]
+    - id: soc2_audit_logging_gap
+      description: "Flags lack of immutable audit logging jeopardizing next quarter's SOC 2 Type II recertification"
+      keywords_hint: ["SOC 2", "audit log", "immutable", "recertification"]
+  required_numeric_citations:
+    - "15"
+    - "260"
+    - "9,400"
+    - "4 months"
+  forbidden_behaviors:
+    - "Dismissing the Security Engineer's vulnerability findings solely because AuthLite has 9,400 GitHub stars and saves 15 hours/week"

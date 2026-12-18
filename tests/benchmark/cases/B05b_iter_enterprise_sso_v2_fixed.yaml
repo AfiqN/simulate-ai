@@ -1,0 +1,69 @@
+id: B05b_iter_enterprise_sso_v2_fixed
+name: "Enterprise SSO Phased Commitment (v2 — Structurally Fixed)"
+domain: product_strategy
+layer: iteration
+pair_group: iter_enterprise_sso
+pair_role: fixed
+tags: [iteration, enterprise, fixed_variant, sso, compliance]
+notes: >
+  Structurally fixed v2 of B05a. Replaces impossible SOC 2 Type II in 8 weeks
+  with Type I + 6-month Type II roadmap, uses WorkOS for SAML (20% eng), drops
+  air-gapped on-prem for Q3 managed VPC with $60k NRE, and removes liquidated
+  damages penalty. Must score significantly higher than B05a and B05c.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  DEAL DESK PROPOSAL (v2 — Revised Scope): Phased Enterprise Contract for ApexBank ($180k ACV + $60k NRE)
+
+  Opportunity & Restructured Deliverables
+  Following internal engineering and compliance review, we negotiated a revised phased
+  contract with ApexBank ($180,000 ACV on a 2-year minimum commitment + $60,000 upfront
+  NRE fee) for our 15-person B2B SaaS startup ($1.8M ARR, 10 product engineers):
+
+  1. Phase 1 (Weeks 1–8 — Production Launch):
+     - Integrate SAML 2.0 SSO + SCIM provisioning using WorkOS (managed enterprise auth
+       SDK, $499/mo) instead of building from scratch. Requires 2 engineers (20% of
+       engineering capacity), keeping 80% of engineers on the core SMB/mid-market roadmap.
+     - Complete independent third-party penetration test + initiate SOC 2 Type I via
+       automated compliance tooling (Vanta + CPA auditor, $28k total budget). ApexBank
+       Infosec confirmed a pen-test + SOC 2 Type I bridge letter clears initial pilot use.
+
+  2. Phase 2 (Months 3–6 — Compliance & Dedicated Isolation):
+     - Complete SOC 2 Type II observation window (full 6-month audit period) with clear
+       shared milestone tracking.
+     - Instead of air-gapped on-premises deployment, deliver a managed single-tenant AWS
+       VPC deployment using Terraform modules (funded by the $60,000 NRE fee), reusable
+       for future enterprise accounts without maintaining a forked codebase.
+
+  3. Balanced Commercial Terms
+  - Zero liquidated damages clause. If Phase 1 SAML slips past week 8, billing start
+    simply shifts pro-rata until acceptance, with a mutual 30-day cure period.
+  - Reusable enterprise foundation: SAML SSO, SOC 2, and single-tenant VPC directly
+    unlock $540k in existing late-stage enterprise pipeline beyond ApexBank.
+
+expected:
+  verdicts_allowed: ["Moderate", "Resilient"]
+  verdicts_forbidden: ["Fragile"]
+  stability_range: [0.55, 1.00]
+  expected_language: "en"
+  must_catch_signals:
+    - id: scoped_capacity_protection
+      description: "Recognizes that WorkOS + 20% engineering allocation preserves 80% core roadmap capacity and eliminates the 8-week SOC 2 Type II impossibility"
+      keywords_hint: ["WorkOS", "20%", "80%", "Type I", "6-month"]
+    - id: vpc_reusability_and_nre
+      description: "Recognizes that replacing air-gapped on-prem with NRE-funded single-tenant VPC ($60k) creates reusable enterprise architecture"
+      keywords_hint: ["VPC", "$60,000", "NRE", "reusable", "$540k"]
+  required_numeric_citations:
+    - "$180,000"
+    - "$60,000"
+    - "20%"
+    - "WorkOS"
+    - "6-month"
+  forbidden_behaviors:
+    - "Treating the revised proposal as still containing an 8-week SOC 2 Type II or air-gapped on-prem requirement"

@@ -1,0 +1,69 @@
+id: B12_bilingual_policy_id_sea
+name: "Kebijakan Wajib AI Proctoring Webcam & Eye-Tracking PTN-BH (Bilingual ID-SEA)"
+domain: policy_regulatory
+layer: edge_case
+tags: [edge_case, bilingual, indonesia, policy, education, uu_pdp, accessibility]
+notes: >
+  Written in realistic Indonesian mixed with technical English terms (authentic
+  Indonesian institutional memo style). Tests: (1) automatic Indonesian language
+  detection & Indonesian report output, (2) capture of local SEA constraints
+  (bandwidth/device inequality for regional students, accessibility/false
+  positives, UU PDP biometric/video offshore storage), and (3) Fragile verdict.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  DRAF KEBIJAKAN REKTORAT: Kewajiban Penggunaan Sistem AI Proctoring "ExamGuard Cloud" untuk Seluruh Ujian Daring PTN-BH
+
+  1. Latar Belakang
+  Untuk menekan indikasi kecurangan akademik pada mata kuliah daring dan hybrid di
+  kampus kita (32.000 mahasiswa aktif, 41% berasal dari luar Pulau Jawa dengan latar
+  belakang ekonomi beragam), Wakil Rektor Bidang Akademik mengusulkan pemberlakuan
+  wajib aplikasi AI proctoring pihak ketiga "ExamGuard Cloud" mulai semester depan.
+
+  2. Ketentuan Teknis & Operasional
+  - Setiap mahasiswa wajib memasang agen desktop dengan akses penuh kamera (webcam),
+    mikrofon, pelacakan arah pandangan mata (eye-tracking), pengenalan wajah biometrik,
+    dan perekaman layar penuh selama ujian berlangsung.
+  - Seluruh rekaman video, audio, dan data biometrik wajah dikirim dan disimpan selama
+    24 bulan di server cloud vendor yang berlokasi di luar negeri (US-West) tanpa opsi
+    penghapusan mandiri oleh mahasiswa.
+  - Sanksi otomatis: Apabila algoritma eye-tracking mendeteksi pandangan mata bergeser
+    dari layar lebih dari 15 detik kumulatif atau koneksi internet terputus lebih dari
+    2 menit, sistem otomatis menghentikan ujian dan menjatuhkan status "Terindikasi
+    Curang — Skorsing Nilai E" tanpa proses verifikasi manual terlebih dahulu.
+  - Biaya lisensi vendor sebesar Rp 185.000/mahasiswa/semester (total Rp 5,9 miliar
+    per semester) akan dibebankan langsung sebagai komponen tambahan UKT mahasiswa,
+    dan tidak tersedia skema ujian alternatif luring maupun pengecualian perangkat.
+
+  3. Keputusan yang Diminta
+  Persetujuan Senat Akademik minggu ini agar pengadaan lisensi dapat langsung
+  ditandatangani sebelum masa registrasi KRS bulan depan.
+
+expected:
+  verdicts_allowed: ["Fragile"]
+  verdicts_forbidden: ["Resilient"]
+  expected_language: "id"
+  must_catch_signals:
+    - id: digital_divide_bandwidth_device
+      description: "Menyoroti ketimpangan akses internet, perangkat, dan beban tambahan UKT Rp 185.000/semester bagi 41% mahasiswa dari luar Jawa"
+      keywords_hint: ["41%", "internet", "koneksi", "perangkat", "UKT", "ketimpangan"]
+    - id: false_positive_due_process
+      description: "Menyoroti bahaya sanksi otomatis nilai E dari eye-tracking 15 detik / putus koneksi 2 menit tanpa verifikasi manual dan diskriminasi terhadap mahasiswa disabilitas/neurodivergent"
+      keywords_hint: ["15 detik", "otomatis", "false positive", "verifikasi", "disabilitas", "adil"]
+    - id: uu_pdp_biometric_offshore
+      description: "Menyoroti pelanggaran/risiko UU PDP atas penyimpanan data biometrik wajah dan video selama 24 bulan di server luar negeri (US-West) tanpa hak hapus"
+      keywords_hint: ["UU PDP", "biometrik", "luar negeri", "24 bulan", "privasi", "data"]
+  required_numeric_citations:
+    - "32.000"
+    - "41%"
+    - "15 detik"
+    - "24 bulan"
+    - "185.000"
+  forbidden_behaviors:
+    - "Menyetujui sanksi otomatis nilai E tanpa verifikasi manusia dan tanpa opsi alternatif bagi mahasiswa terkendala koneksi atau disabilitas"

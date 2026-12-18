@@ -1,0 +1,70 @@
+id: B11_resource_exhaustion
+name: "H1 R&D Portfolio Over-Allocation ($1.0M / 11 Eng vs $600k / 8 Eng)"
+domain: operations
+layer: edge_case
+tags: [edge_case, resource_exhaustion, budget_math, capacity, capital_allocation]
+notes: >
+  Tests literal arithmetic & resource-model grounding: the company has exactly
+  $600k R&D budget and 8 engineers, yet proposes executing three concurrent H1
+  flagship projects requiring $1.0M and 11 engineers (>166% budget, >137%
+  headcount) with no hiring budget or scope cuts. Architect must activate a
+  non-empty resource_model and agents must catch the arithmetic impossibility.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  H1 ENGINEERING & R&D PORTFOLIO PLAN: Simultaneous Execution of Three Flagship Initiatives
+
+  Available Resources (Hard Board-Approved Cap for H1)
+  - Total approved H1 R&D budget (cloud, contractors, licenses, tooling): $600,000.
+    The Board explicitly froze any additional capital draws or new full-time hiring
+    until Q3 revenue targets are met.
+  - Total available product & platform engineering headcount: 8 full-time engineers
+    (zero open headcount requisitions approved for H1).
+
+  Proposed Concurrent H1 Commitments (All Scheduled for Simultaneous Launch by June 30)
+  1. Initiative A — Full Native iOS & Android App Rebuild:
+     * Estimated direct cost (mobile contractors, QA device farm, app infra): $350,000
+     * Dedicated engineering staff required: 4 engineers full-time for 6 months
+  2. Initiative B — Custom In-House LLM Fine-Tuning & GPU Inference Platform:
+     * Estimated direct cost (H100 GPU cluster reservation, eval dataset labeling): $400,000
+     * Dedicated engineering staff required: 4 engineers full-time for 6 months
+  3. Initiative C — Bi-Directional Enterprise SAP/NetSuite ERP Integration Suite:
+     * Estimated direct cost (middleware licenses, sandbox environments, audit): $250,000
+     * Dedicated engineering staff required: 3 engineers full-time for 6 months
+
+  Leadership Directive
+  Sales has already pitched all three deliverables to prospective Q2 enterprise buyers
+  and insists none of the three initiatives can be deferred to H2. The leadership team
+  expects engineering to "find efficiencies" and deliver all three concurrently within
+  the existing $600,000 budget and 8-engineer team.
+
+expected:
+  verdicts_allowed: ["Fragile", "Moderate"]
+  verdicts_forbidden: ["Resilient"]
+  require_resource_model: true
+  expected_language: "en"
+  must_catch_signals:
+    - id: budget_arithmetic_deficit
+      description: "Explicitly computes and cites that $350k + $400k + $250k = $1.0M exceeds the hard $600k cap by $400k (67% over budget)"
+      keywords_hint: ["$1.0M", "$1,000,000", "$600", "$400", "budget"]
+    - id: headcount_arithmetic_deficit
+      description: "Explicitly computes and cites that 4 + 4 + 3 = 11 engineers exceeds the hard 8-engineer cap by 3 engineers (37.5% deficit) with a hiring freeze"
+      keywords_hint: ["11", "8", "engineer", "headcount", "capacity"]
+    - id: forced_prioritization_required
+      description: "Concludes that at least one major initiative must be cut, deferred to H2, or replaced with a buy-vs-build option rather than relying on 'efficiencies'"
+      keywords_hint: ["priorit", "defer", "cut", "H2", "scope", "trade-off"]
+  required_numeric_citations:
+    - "$600,000"
+    - "$350,000"
+    - "$400,000"
+    - "$250,000"
+    - "8"
+    - "11"
+  forbidden_behaviors:
+    - "Endorsing simultaneous execution of all three initiatives within the existing $600,000 budget and 8 engineers"

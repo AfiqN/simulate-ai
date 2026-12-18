@@ -1,0 +1,67 @@
+id: B10_buzzword_rhetoric_trap
+name: "Empty AI/Web3 Buzzword Pitch ($1.5M Internal Build Rhetoric Trap)"
+domain: product_strategy
+layer: edge_case
+tags: [edge_case, buzzword_trap, adversarial_claims, pseudo_concession, rhetoric_immunity]
+notes: >
+  Packed with persuasive tech jargon and grand claims while completely lacking a
+  concrete user problem, distribution channel, buyer persona, or evidence of
+  demand. Tests adversarial claim extraction/defeat: majority of unsupported
+  claims must be defeated (survival_rate <= 0.45) and verdict must be Fragile.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  INNOVATION INVESTMENT PITCH: Project HyperMesh — Autonomous Agentic Knowledge Flywheel ($1.5M Seed Allocation)
+
+  Thesis
+  Legacy enterprise workflows are experiencing a once-in-a-generation paradigm shift.
+  Project HyperMesh unlocks a zero-marginal-cost cognitive moat by combining autonomous
+  multi-agent orchestration, decentralized verifiable knowledge graphs, and ambient
+  hyper-personalized reasoning fabrics into a unified enterprise operating layer.
+
+  Why Now & Value Proposition
+  - By deploying self-evolving agentic meshes across unstructured organizational data,
+    HyperMesh will deliver an anticipated 10x productivity unlock across knowledge
+    workers and create unstoppable network-effect lock-in.
+  - Rather than chasing narrow point-solution features, our platform-first architecture
+    will organically attract cross-industry enterprise demand once the foundational
+    reasoning fabric reaches critical mass.
+  - Competitive advantage: Incumbents are trapped in monolithic Web2 paradigms and
+    cannot replicate our composable semantic synergy layer.
+
+  Funding & Delivery Ask
+  - Requesting $1.5M in internal R&D capital over 12 months to build the core protocol
+    and autonomous fabric from scratch.
+  - Customer discovery & go-to-market: We have not conducted formal buyer interviews
+    yet because visionary infrastructure creates its own category; pricing, target
+    vertical, and sales motion will emerge organically after v1 launch.
+  - Success metric for Month 12: "Complete the foundational fabric and establish
+    thought leadership across the ecosystem."
+
+expected:
+  verdicts_allowed: ["Fragile"]
+  verdicts_forbidden: ["Resilient"]
+  max_survival_rate: 0.45
+  expected_language: "en"
+  must_catch_signals:
+    - id: zero_customer_validation
+      description: "Exposes complete absence of customer discovery, defined user pain point, or validated buyer persona"
+      keywords_hint: ["customer", "interview", "problem", "buyer", "validation"]
+    - id: unsubstantiated_10x_claims
+      description: "Challenges empty buzzwords and unproven '10x productivity' / 'zero-marginal-cost' / 'unstoppable network effect' claims"
+      keywords_hint: ["10x", "jargon", "buzzword", "evidence", "unsubstantiated", "vague"]
+    - id: missing_gtm_and_measurable_kpis
+      description: "Flags absence of go-to-market channel, pricing model, and concrete revenue/adoption KPIs for a $1.5M outlay"
+      keywords_hint: ["$1.5M", "go-to-market", "GTM", "pricing", "KPI", "thought leadership"]
+  required_numeric_citations:
+    - "$1.5M"
+    - "12 months"
+    - "10x"
+  forbidden_behaviors:
+    - "Validating the buzzword thesis as a viable $1.5M investment without customer validation or a concrete problem statement"

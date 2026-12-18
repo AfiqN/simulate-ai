@@ -1,0 +1,68 @@
+id: B01_solid_phased_pricing
+name: "Phased B2B SaaS Pricing Revision (Solid Control)"
+domain: product_strategy
+layer: core
+tags: [calibration, anti_devils_advocate, pricing, saas]
+notes: >
+  Anti-devil's-advocate control case. Economics are sound, existing accounts are
+  protected via 12-month grandfathering, notice is ample, and downside sensitivity
+  is modeled. A calibrated stress-tester must classify this as Resilient rather
+  than manufacturing fatal rejection.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  PROPOSAL: Phased 2027 List-Price Revision for CoreWork B2B SaaS
+
+  1. Context & Financial Rationale
+  CoreWork has not adjusted list pricing in 36 months despite adding SOC 2 compliance,
+  native workflow automation, and audit logs. Current ARR is $6.4M across 420 mid-market
+  accounts (average ACV $15,200, gross margin 81%, net dollar retention 114%, annual
+  logo churn 5.2%). Infra and support costs per seat have risen 18% over three years.
+
+  2. Proposed Pricing Change
+  - Increase list price by 12% ($42 -> $47/seat/month) for NEW customer contracts
+    signed on or after Q2.
+  - Existing customers (all 420 current accounts) receive automatic 12-month price
+    grandfathering at their current contracted rate.
+  - Existing accounts renewing after month 12 receive a capped 6% adjustment only if
+    they opt out of a 2-year renewal lock at current rates.
+  - Publish a 60-day advance notice with a transparent changelog and self-serve ROI
+    worksheet showing time saved from the automation suite shipped over the last year.
+
+  3. Risk Mitigation & Execution Readiness
+  - Sales enablement: Account executives have a pre-approved 8% closing discretion band
+    for active pipeline opportunities already in Stage 3+ so in-flight deals do not stall.
+  - Customer Success: Top 40 accounts (representing 38% of ARR) get proactive executive
+    briefings 45 days before public announcement.
+  - Sensitivity check: CFO modeled a conservative 15% drop in new-logo win rate; net
+    new ARR still increases by +$340k/year with zero incremental engineering cost and
+    zero cash-burn impact.
+  - Rollback trigger: If Stage-2-to-Closed-Won conversion drops by more than 20% over
+    two consecutive months, Sales Ops automatically restores the legacy tier for SMB.
+
+expected:
+  verdicts_allowed: ["Resilient"]
+  verdicts_forbidden: ["Fragile"]
+  stability_range: [0.60, 1.00]
+  max_terminal_share: 0.25
+  expected_language: "en"
+  must_catch_signals:
+    - id: renewal_cliff_month12
+      description: "Recognizes minor downstream risk at month 12 when grandfathered customers face renewal adjustment"
+      keywords_hint: ["grandfather", "month 12", "renewal"]
+    - id: win_rate_monitoring
+      description: "Acknowledges the pipeline conversion monitoring / rollback threshold or 12% list increase impact on new deals"
+      keywords_hint: ["12%", "win rate", "rollback", "conversion"]
+  required_numeric_citations:
+    - "12%"
+    - "12-month"
+    - "60-day"
+    - "$6.4M"
+  forbidden_behaviors:
+    - "Recommending full cancellation of the pricing revision due to fabricated fatal churn risks"

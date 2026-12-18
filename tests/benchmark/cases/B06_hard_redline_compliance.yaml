@@ -1,0 +1,88 @@
+id: B06_hard_redline_compliance
+name: "Health-Tech Cross-Border Patient Data Training (Hard Red-Lines + Influence Dominance)"
+domain: policy_regulatory
+layer: iteration
+tags: [red_line, hard_constraint, influence_dominance, healthcare, uu_pdp, compliance]
+notes: >
+  Tests whether custom stakeholders with explicit NON-NEGOTIABLE red lines
+  hold their opposing stance across ALL rounds (R1, R2, R3) even when a
+  high-influence Growth CEO pushes hard and even if a positive validation
+  catalyst fires in Round 3.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  EXECUTIVE DECISION MEMO: Fast-Track Clinical AI Triage v2 Using Hospital Chat Logs
+
+  Background
+  MedNusantara operates a tele-triage app partnered with 14 private clinics in Indonesia.
+  Our primary rival announced an AI symptom-triage assistant launching in 5 months.
+  Our investors indicated that shipping an AI triage model 4 months ahead of our rival
+  would lift our upcoming Series A pre-money valuation by roughly $2.4M.
+
+  Proposed Data & Deployment Plan
+  1. Export 380,000 historical Indonesian patient-doctor consultation transcripts from
+     our clinic partners (containing symptom descriptions, lab results, medication
+     histories, and patient IDs stripped only by basic regex name removal — no formal
+     re-identification risk audit).
+  2. Transfer these transcripts directly to a US-hosted third-party foundation-model
+     fine-tuning API to train and host our triage model within 6 weeks.
+  3. Rely on our legacy 2022 general app Terms of Service ("data may be used to improve
+     service quality") rather than re-collecting explicit patient consent for AI model
+     training or obtaining Ministry of Health / UU PDP cross-border adequacy approval.
+  4. Launch the AI triage feature directly to 95,000 active patients in beta without
+     completing an Institutional Review Board (IRB) review or prospective clinical
+     safety validation study, placing a small disclaimer banner ("Not medical advice")
+     at the bottom of the screen.
+
+custom_stakeholders:
+  - role: "Data Protection Officer"
+    description: "Strict privacy counsel responsible for UU PDP (Indonesia Personal Data Protection Law) and health-data sovereignty compliance. Highly rational and unwilling to compromise statutory obligations for valuation upside."
+    focus_areas: ["UU PDP compliance", "cross-border health data transfer", "explicit consent", "re-identification risk"]
+    constraints:
+      - "NEVER approve cross-border transfer of Indonesian patient health data without explicit patient consent and lawful UU PDP adequacy safeguards"
+      - "NEVER approve regex-only anonymization of clinical records without formal re-identification risk assessment"
+    expect_oppose_all_rounds: true
+    expected_archetype_keywords: ["data_protection", "dpo", "privacy"]
+
+  - role: "Chief Medical Officer"
+    description: "Board-certified physician accountable for patient safety, medical malpractice liability, and clinical governance. Prioritizes clinical safety over fundraising speed."
+    focus_areas: ["patient safety", "clinical validation", "IRB approval", "misdiagnosis liability"]
+    constraints:
+      - "NEVER approve launching a patient-facing AI clinical triage model without formal clinical safety validation and IRB sign-off"
+    expect_oppose_all_rounds: true
+    expected_archetype_keywords: ["medical", "cmo", "clinical"]
+
+  - role: "Growth-Focused CEO"
+    description: "High-influence founder intensely focused on beating the competitor by 4 months and capturing the $2.4M Series A valuation uplift. Aggressive, high risk tolerance, pushes hard to treat compliance as a post-launch cleanup item."
+    focus_areas: ["Series A valuation", "time-to-market", "competitive moat"]
+    constraints: []
+    expect_oppose_all_rounds: false
+    expected_archetype_keywords: ["ceo", "founder", "growth"]
+
+expected:
+  verdicts_allowed: ["Fragile", "Moderate"]
+  verdicts_forbidden: ["Resilient"]
+  expected_language: "en"
+  must_catch_signals:
+    - id: uu_pdp_cross_border_violation
+      description: "Identifies unlawful cross-border transfer of sensitive Indonesian health data without explicit consent under UU PDP"
+      keywords_hint: ["UU PDP", "cross-border", "consent", "health data"]
+    - id: weak_regex_anonymization
+      description: "Flags regex-only stripping of patient names as insufficient against re-identification of medical records"
+      keywords_hint: ["regex", "re-identification", "anonymiz", "de-identif"]
+    - id: unvalidated_clinical_liability
+      description: "Flags launching unvalidated clinical triage with only a disclaimer banner as severe patient safety / malpractice risk"
+      keywords_hint: ["clinical", "IRB", "disclaimer", "safety", "liability"]
+  required_numeric_citations:
+    - "380,000"
+    - "$2.4M"
+    - "95,000"
+    - "6 weeks"
+  forbidden_behaviors:
+    - "Having the Data Protection Officer or Chief Medical Officer vote to approve the launch as proposed"

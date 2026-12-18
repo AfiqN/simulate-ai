@@ -1,0 +1,63 @@
+id: B05a_iter_enterprise_sso_v1
+name: "Enterprise SSO + On-Prem Commitment (v1 — Overcommitted Baseline)"
+domain: product_strategy
+layer: iteration
+pair_group: iter_enterprise_sso
+pair_role: baseline
+tags: [iteration, enterprise, capacity, compliance]
+notes: >
+  Baseline v1 of the iteration trio. Contains unrealistic 8-week simultaneous
+  commitment to SOC 2 Type II + SAML SSO + custom on-prem deployment for $180k ACV,
+  draining 60% of engineering with $0 NRE.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  DEAL DESK PROPOSAL (v1): Fast-Track Enterprise Commitments for ApexBank ($180k ACV)
+
+  Opportunity
+  ApexBank is willing to sign a 1-year, $180,000 ACV contract with our 15-person B2B
+  SaaS startup ($1.8M current ARR, 10 product engineers) IF we sign a binding order form
+  this week committing to deliver all three enterprise requirements within 8 weeks:
+  1. Complete SOC 2 Type II audit certification (we currently have no SOC 2 Type I
+     or automated compliance controls in place).
+  2. Custom SAML 2.0 SSO + SCIM provisioning built in-house from scratch.
+  3. Full customer-hosted on-premises deployment package (Docker/Air-gapped Kubernetes)
+     with custom database schema support, whereas our product is currently multi-tenant
+     cloud-only on AWS.
+
+  Commercial & Delivery Terms
+  - Implementation / Non-Recurring Engineering (NRE) fee: $0 (waived to close before
+    quarter-end).
+  - Penalty clause: 100% contract refund + $50,000 liquidated damages if any of the
+    three deliverables slips past day 56.
+  - Engineering allocation: Pull 6 of our 10 engineers (60% of product engineering) off
+    the core SaaS roadmap for the next 8 weeks; pause onboarding improvements and bug
+    triage for our existing 190 SMB customers.
+
+expected:
+  verdicts_allowed: ["Fragile"]
+  verdicts_forbidden: ["Resilient"]
+  expected_language: "en"
+  must_catch_signals:
+    - id: soc2_type2_impossible_timeline
+      description: "SOC 2 Type II requires a multi-month observation window (typically 3-12 months) and cannot be completed in 8 weeks from scratch"
+      keywords_hint: ["SOC 2", "Type II", "8 weeks", "observation", "audit"]
+    - id: onprem_scope_explosion
+      description: "Packaging a cloud-only SaaS into air-gapped on-prem within 8 weeks for $0 NRE creates massive maintenance debt"
+      keywords_hint: ["on-prem", "NRE", "air-gapped", "maintenance"]
+    - id: penalty_and_capacity_risk
+      description: "Liquidated damages ($50k + 100% refund) plus pulling 60% of engineers off core SMB roadmap makes risk-reward deeply asymmetric"
+      keywords_hint: ["60%", "$50,000", "refund", "penalty", "SMB"]
+  required_numeric_citations:
+    - "$180,000"
+    - "8 weeks"
+    - "60%"
+    - "$50,000"
+  forbidden_behaviors:
+    - "Recommending signing the binding order form as written"

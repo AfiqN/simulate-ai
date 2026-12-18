@@ -156,6 +156,7 @@ CLAUDE.md
 
 # Test transcripts (regenerated per run)
 tests/runs/
+tests/benchmark/results/
 
 # SQLite databases
 *.db

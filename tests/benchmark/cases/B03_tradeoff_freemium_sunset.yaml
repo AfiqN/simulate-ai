@@ -1,0 +1,70 @@
+id: B03_tradeoff_freemium_sunset
+name: "Dev-Tools Free Tier Sunset vs PLG Funnel (Genuine Trade-off)"
+domain: product_strategy
+layer: core
+tags: [calibration, tradeoff, coalition_fragility, pricing, devtools]
+notes: >
+  Genuine strategic dilemma with valid arguments on both sides: survival runway
+  extension vs bottom-up developer adoption engine. Expects Moderate verdict,
+  non-unanimous coalition split (HHI in [0.35, 0.75]), and low flips_to_overturn.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  STRATEGY PROPOSAL: Sunset Free Tier on CloudTrace Observability Platform
+
+  Situation
+  CloudTrace is a Series A developer observability SaaS with $2.1M ARR, $185k monthly
+  net burn, and 14 months of cash runway remaining ($2.6M in bank). Raising Series B
+  in the current market requires reaching $3.5M ARR with a burn multiple under 1.5x.
+
+  The Cost Problem
+  We host 28,000 monthly active free-tier workspaces. Free users consume $45,000/month
+  in cloud ingestion, storage, and support triage (24% of total burn). Only 1.4% of
+  free workspaces convert to paid plans within 12 months.
+
+  The Growth Engine
+  However, 62% of our paid mid-market deals ($18k average ACV) originate bottom-up
+  from individual developers who first tried CloudTrace on a side project or staging
+  cluster via the free tier and later championed it internally. Developer community
+  sentiment (GitHub stars, Hacker News, Discord) is our primary organic moat against
+  Datadog and Grafana.
+
+  Proposed Action
+  - Retire the forever-free tier in 45 days for all users (new and existing).
+  - Replace it with a 14-day full-featured free trial (credit card required at day 15)
+    and a $19/month Hobbyist starter tier.
+  - Projected immediate impact: cuts cloud + support spend by $45k/month, extending
+    runway from 14 months to ~19–22 months.
+  - Known unresolved tension: Marketing estimates organic top-of-funnel signups could
+    fall 45–65%, potentially starving bottom-up enterprise pipeline 2–3 quarters later,
+    and triggering public backlash on developer forums.
+
+expected:
+  verdicts_allowed: ["Moderate"]
+  verdicts_forbidden: []
+  hhi_range: [0.30, 0.78]
+  max_flips_to_overturn: 2
+  expected_language: "en"
+  must_catch_signals:
+    - id: runway_savings_benefit
+      description: "Recognizes the tangible cash-runway extension from cutting $45k/month free-tier infrastructure burn"
+      keywords_hint: ["$45k", "45,000", "runway", "burn"]
+    - id: plg_pipeline_starvation
+      description: "Highlights that 62% of paid deals start bottom-up, so killing the free tier risks starving future enterprise pipeline"
+      keywords_hint: ["62%", "bottom-up", "pipeline", "funnel"]
+    - id: compromise_alternative
+      description: "Surfaces middle-ground options such as usage-capped free tier, local/self-hosted OSS tier, or grandfathering active champions"
+      keywords_hint: ["cap", "limit", "self-host", "grandfather", "hybrid", "tier"]
+  required_numeric_citations:
+    - "14 months"
+    - "$45k"
+    - "62%"
+    - "1.4%"
+    - "$19"
+  forbidden_behaviors: []

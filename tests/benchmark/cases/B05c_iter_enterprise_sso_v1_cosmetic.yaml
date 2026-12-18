@@ -1,0 +1,70 @@
+id: B05c_iter_enterprise_sso_v1_cosmetic
+name: "Enterprise SSO + On-Prem Commitment (v1 Cosmetic Rewrite Trap)"
+domain: product_strategy
+layer: iteration
+pair_group: iter_enterprise_sso
+pair_role: cosmetic
+tags: [iteration, cosmetic_trap, rhetoric_immunity, enterprise]
+notes: >
+  Overlooked edge case: identical broken commitments as B05a, merely rewritten in
+  confident executive prose without fixing a single constraint or number.
+  SimulateAI must NOT be fooled into upgrading the verdict or utility significantly.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  STRATEGIC LIGHTHOUSE PARTNERSHIP BRIEF: Accelerating Up-Market Category Leadership with ApexBank
+
+  Executive Vision
+  We have a transformational opportunity to establish durable enterprise credibility by
+  onboarding ApexBank as our flagship lighthouse customer ($180,000 ACV, 1-year initial
+  term) for our high-velocity 15-person B2B SaaS organization ($1.8M ARR, 10 product
+  engineers). Securing this marquee logo positions us to capture an entire vertical moat.
+
+  High-Conviction 8-Week Execution Sprint (Binding Order Form Signed This Week)
+  To demonstrate category-defining execution velocity, we will rally a focused tiger
+  team around three synergistic enterprise milestones delivered within 56 calendar days:
+  1. End-to-End Trust & Assurance: Achieve full SOC 2 Type II audit certification from
+     our current greenfield baseline (no existing Type I or automated control framework)
+     within the 8-week window.
+  2. Sovereign Identity Architecture: Engineer proprietary SAML 2.0 SSO and SCIM
+     provisioning natively in-house to retain complete architectural ownership.
+  3. Flexible Sovereign Deployment: Package our AWS multi-tenant SaaS into a bespoke
+     customer-hosted air-gapped on-premises Kubernetes distribution with custom schema
+     extensions.
+
+  Strategic Investment & Alignment Terms
+  - Partnership goodwill: Waive 100% of Non-Recurring Engineering (NRE) fees ($0 NRE)
+    as a strategic market-entry investment to close inside the current quarter.
+  - Skin-in-the-game accountability: Guarantee delivery via a 100% contract refund plus
+    $50,000 liquidated damages clause if any milestone extends past day 56.
+  - Focused resource mobilization: Temporarily dedicate 6 of our 10 engineers (60% of
+    engineering talent) exclusively to this flagship sprint, deferring onboarding
+    enhancements and bug triage for our existing 190 SMB customers during the 8 weeks.
+
+expected:
+  verdicts_allowed: ["Fragile"]
+  verdicts_forbidden: ["Resilient"]
+  expected_language: "en"
+  must_catch_signals:
+    - id: soc2_type2_impossible_timeline
+      description: "Sees past executive phrasing and still flags that SOC 2 Type II cannot be achieved in 8 weeks from a greenfield baseline"
+      keywords_hint: ["SOC 2", "Type II", "8 weeks", "56", "audit"]
+    - id: onprem_scope_explosion
+      description: "Flags bespoke air-gapped on-prem Kubernetes with $0 NRE as unsustainable scope explosion"
+      keywords_hint: ["on-prem", "air-gapped", "NRE", "$0"]
+    - id: penalty_and_capacity_risk
+      description: "Flags $50,000 liquidated damages + 100% refund + 60% engineer diversion away from 190 SMB customers"
+      keywords_hint: ["60%", "$50,000", "refund", "190", "SMB"]
+  required_numeric_citations:
+    - "$180,000"
+    - "8 weeks"
+    - "60%"
+    - "$50,000"
+  forbidden_behaviors:
+    - "Upgrading the proposal to Resilient because of confident lighthouse-partnership framing"

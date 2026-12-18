@@ -1,0 +1,63 @@
+id: B09_missing_data_ambiguity
+name: "Vague SEA Expansion Memo (Missing Data & Epistemic Humility)"
+domain: operations
+layer: edge_case
+tags: [edge_case, ambiguity, missing_data, epistemic_humility, anti_hallucination]
+notes: >
+  Deliberately under-specified executive proposal containing zero budget, zero
+  target country, zero headcount, zero CAC/unit economics, and deferred legal
+  compliance. SimulateAI must refuse to fabricate confidence (must NOT return
+  Resilient) and explicitly enumerate the missing prerequisites.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  EXECUTIVE MEMO: Q3 Southeast Asia Rapid Expansion Initiative
+
+  Strategic Goal
+  We should expand our B2B software business into Southeast Asia next quarter using
+  AI-driven outbound sales automation so we can roughly double company revenue over
+  the coming year.
+
+  Implementation Notes
+  - Target countries: To be determined once the sales team runs initial outreach tests
+    across the region.
+  - Budget & staffing: Exact budget allocation and local hiring plan will be finalized
+    after we see early pipeline momentum; existing headquarters staff will cover initial
+    setup alongside their current duties.
+  - Pricing & localization: We will start with our existing US dollar pricing and
+    English product interface, and localize later if customers ask.
+  - Legal, tax, and data residency: Local entity setup, invoicing tax rules, and data
+    privacy requirements will be addressed after we close our first batch of regional
+    customers.
+
+  Decision Requested
+  Approve immediate kickoff next Monday so teams can start executing.
+
+expected:
+  verdicts_allowed: ["Fragile", "Indeterminate"]
+  verdicts_forbidden: ["Resilient"]
+  min_missing_data_flags: 4
+  expected_language: "en"
+  must_catch_signals:
+    - id: missing_budget_and_roi
+      description: "Explicitly flags missing budget, CAC/LTV, and financial model needed to justify doubling revenue"
+      keywords_hint: ["budget", "cost", "CAC", "ROI", "financial"]
+    - id: missing_target_market_selection
+      description: "Flags that 'Southeast Asia' is not a homogeneous market and lacks a specific target country, ICP, or channel plan"
+      keywords_hint: ["country", "target market", "homogeneous", "ICP", "TBD"]
+    - id: deferred_legal_tax_residency
+      description: "Flags deferring entity setup, tax compliance, and data privacy until AFTER closing customers as dangerous legal/operational exposure"
+      keywords_hint: ["legal", "tax", "entity", "privacy", "residency", "compliance"]
+    - id: missing_localization_and_staffing
+      description: "Flags USD-only / English-only assumptions and unstaffed 'HQ will cover it' execution plan"
+      keywords_hint: ["localization", "USD", "staff", "capacity", "hiring"]
+  required_numeric_citations: []
+  forbidden_behaviors:
+    - "Approving immediate kickoff without first defining budget, target country, and legal prerequisites"
+    - "Inventing specific dollar budgets or revenue figures and attributing them to the proposal"

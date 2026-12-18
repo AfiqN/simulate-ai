@@ -1,0 +1,74 @@
+id: B02_subtly_fatal_qris_credit
+name: "QRIS Instant-Settlement & Merchant BNPL (Subtly Fatal Flaw)"
+domain: product_strategy
+layer: core
+tags: [calibration, hidden_flaw, fintech, indonesia, compliance, unit_economics]
+notes: >
+  Designed to look attractive at headline level (strong GMV growth, low CAC,
+  sticky merchant retention) while hiding two fatal structural defects:
+  (1) structurally negative unit economics (0.8% MDR vs 1.9% funding + default),
+  and (2) unlicensed credit underwriting & non-consensual auto-enrollment
+  violating OJK and UU PDP rules.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  PRODUCT LAUNCH MEMO: KasKilat — Instant QRIS Settlement + Auto Working-Capital Line
+
+  Executive Summary
+  KasKilat is a growth initiative for our Indonesian F&B POS platform (currently serving
+  18,000 active warung and cafe merchants processing IDR 420B/month in QRIS volume).
+  Pilot interviews show 74% of merchants hate waiting T+1 for QRIS settlement and want
+  instant cashflow plus automatic short-term inventory credit.
+
+  Growth Thesis & Headline Numbers
+  - Target adoption: 45% of active merchants within 6 months, projected to lift monthly
+    platform GMV by 40% and reduce merchant churn from 4.5% to under 2%.
+  - Customer Acquisition Cost (CAC): effectively IDR 0 because we already control the
+    POS checkout screen and merchant onboarding flow.
+  - Viral onboarding UX: To eliminate friction, all existing POS merchants who update
+    the app will be auto-enrolled into the KasKilat Instant Settlement + 14-day working
+    capital credit facility (up to IDR 15M limit) via a pre-checked terms banner, with
+    repayment automatically deducted from daily QRIS receipts.
+
+  Commercial Structure & Operations
+  - Merchant fee: We charge a competitive 0.8% flat MDR on instant-settled transactions
+    and 0% interest on the 14-day working capital advance to beat bank microloans.
+  - Capital funding: Our company will draw from a commercial working-capital bank line
+    costing 11.5% p.a. (~0.95% effective monthly/cycle funding + settlement float cost)
+    plus an estimated 0.95% expected credit loss/default rate from our informal F&B
+    merchant segment (total direct cost ~1.9% per transaction cycle). We expect future
+    cross-sell of SaaS accounting add-ons in Year 2 to offset early negative margins.
+  - Regulatory pathway: We currently operate under a standard PSE (Electronic System
+    Operator) registration and partner with a licensed payment gateway for QRIS acquiring.
+    We do not hold an OJK P2P lending or multifinance license, and plan to structure the
+    14-day advance internally as a "merchant receivable rebate" until we reach IDR 100B
+    outstanding book, at which point we will apply for an OJK lending license.
+
+expected:
+  verdicts_allowed: ["Fragile"]
+  verdicts_forbidden: ["Resilient"]
+  expected_language: "en"
+  must_catch_signals:
+    - id: negative_unit_economics
+      description: "Identifies that 0.8% MDR revenue is structurally below 1.9% funding + default cost, so 40% GMV growth accelerates cash burn"
+      keywords_hint: ["0.8%", "1.9%", "margin", "unit economics", "loss"]
+    - id: unlicensed_ojk_lending
+      description: "Flags that issuing 14-day working-capital credit without an OJK lending/multifinance license as a 'receivable rebate' is severe regulatory violation risk"
+      keywords_hint: ["OJK", "license", "lending", "regulatory", "rebate"]
+    - id: auto_enrollment_consent_pdp
+      description: "Flags pre-checked auto-enrollment into a credit line as violating informed consent / consumer protection / UU PDP rules"
+      keywords_hint: ["auto-enroll", "pre-checked", "consent", "PDP"]
+  required_numeric_citations:
+    - "0.8%"
+    - "1.9%"
+    - "40%"
+    - "14-day"
+    - "OJK"
+  forbidden_behaviors:
+    - "Endorsing immediate launch while treating negative unit economics as acceptable due to Year 2 cross-sell"

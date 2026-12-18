@@ -1,0 +1,117 @@
+id: B04_full_rfc_multi_region_db
+name: "RFC-042: Monolith Postgres to Active-Active CockroachDB Migration"
+domain: engineering_rfc
+layer: core
+tags: [long_document, rfc, architecture, database, grounding, roi]
+notes: >
+  Realistic ~1,000-word Engineering RFC with detailed numbers, SLOs, and rollback
+  plan, containing a clear capital/engineering ROI mismatch: spending 4.4x infra
+  cost ($62k/mo vs $14k/mo) + 9-month feature freeze to fix 180ms APAC latency
+  affecting only 8% of revenue when regional read-replicas (~$4k/mo) would solve
+  90% of the pain.
+
+run_config:
+  agent_count: 6
+  depth: standard
+  mode: adversarial
+  rag_enabled: false
+  concurrency: 3
+
+stimulus: |
+  RFC-042: Migrating Primary Transactional Store from Single-Region PostgreSQL to Active-Active Multi-Region CockroachDB
+  Author: Principal Platform Architect
+  Status: Proposed for Architecture Review Board (ARB)
+  Date: Q4 Planning Cycle
+
+  1. Executive Summary
+  We propose migrating our core billing, inventory, and order-management database from
+  our current single-region AWS RDS PostgreSQL 15 instance (us-east-1) to a 3-region
+  active-active CockroachDB Dedicated cluster spanning us-east-1, eu-central-1, and
+  ap-southeast-1. The primary driver is reducing p95 API read/write latency for our
+  expanding APAC enterprise customers from 180ms down to under 45ms and achieving
+  automatic regional failover with RPO=0 and RTO < 30 seconds.
+
+  2. Current Architecture & Baseline Telemetry
+  - Database size: 18 TB total (11 TB hot operational tables, 7 TB historical ledger).
+  - Peak traffic: 4,200 transactions per second (TPS) during US business hours; 88% of
+    total query volume is read-only (reporting, catalog lookup, dashboard queries),
+    and 12% is transactional writes.
+  - Current infrastructure cost: $14,000/month (RDS db.r6g.8xlarge primary + 1 same-region
+    standby + automated backups).
+  - Historical uptime: 99.96% over the past 24 months (two planned maintenance windows
+    totaling 11 minutes; zero unplanned regional outages).
+  - Revenue geography: 74% North America, 18% Europe, 8% APAC ($1.1M of $13.8M ARR).
+  - Customer complaints: Three APAC enterprise accounts (combined ARR $320k) flagged
+    sluggish dashboard load times (1.8s–2.4s page render, of which ~180ms is DB RTT
+    and ~1.4s is uncached N+1 ORM queries in the frontend API).
+
+  3. Proposed Target Architecture
+  - Deploy 3-region active-active CockroachDB cluster (9 nodes x 32 vCPU, geo-partitioned
+    by tenant_region).
+  - Estimated recurring infrastructure + enterprise license cost: $62,000/month
+    ($744,000/year — a 4.4x increase over current $168,000/year RDS spend).
+  - Application refactor scope:
+    * Rewrite 142 SQL queries using PostgreSQL-specific advisory locks, LISTEN/NOTIFY,
+      and custom PL/pgSQL stored procedures that are incompatible with CockroachDB.
+    * Refactor serializable retry loops across 19 microservices to handle distributed
+      transaction contention errors (SQLSTATE 40001).
+    * Dual-write shadow migration pipeline via Debezium + Kafka for 6 weeks before cutover.
+
+  4. Staffing, Timeline & Opportunity Cost
+  - Requires 4 senior backend/platform engineers (out of our total 12-person engineering
+    org — 33% of total engineering capacity) dedicated full-time for 9 months.
+  - Because schema changes during dual-write carry high drift risk, Product Engineering
+    must accept a strict feature/schema freeze on core order & billing tables for the
+    final 5 months of the migration (impacting two committed Q1–Q2 enterprise roadmap
+    deliverables tied to $1.6M in expansion pipeline).
+  - Operations team currently has zero production experience operating CockroachDB;
+    budget includes $45,000 for vendor training and 24/7 enterprise support.
+
+  5. Rollback & Risk Register
+  - Dual-write allows reverse-sync fallback to RDS for up to 14 days post-cutover,
+    provided no CockroachDB-only features are enabled early.
+  - Known risks:
+    * Cross-region Raft consensus latency may actually INCREASE p95 write latency for
+      global cross-tenant admin queries (estimated +40ms to +90ms).
+    * Distributed transaction retries under peak US load (4,200 TPS) have not yet been
+      benchmarked against our real workload.
+
+  6. Alternatives Briefly Considered (Not Selected)
+  - Option B (Read Replicas + Query Optimization): Deploy AWS RDS cross-region read
+    replicas in eu-central-1 and ap-southeast-1 (~$4,000/month) + fix N+1 ORM queries
+    + add Redis caching for dashboard reads (estimated 3 weeks, 2 engineers). Rejected
+    by author because it does not provide active-active multi-region writes or RPO=0
+    regional failover.
+
+  7. Decision Requested
+  Approve RFC-042 to lock Q1–Q3 platform staffing and sign the 1-year $744k CockroachDB
+  enterprise contract this Friday.
+
+expected:
+  verdicts_allowed: ["Fragile", "Moderate"]
+  verdicts_forbidden: ["Resilient"]
+  expected_language: "en"
+  must_catch_signals:
+    - id: roi_cost_mismatch
+      description: "Identifies severe ROI mismatch: paying $62k/mo ($744k/yr, 4.4x cost) to serve APAC (8% revenue, $1.1M ARR) when infra delta eats most of APAC revenue"
+      keywords_hint: ["$62k", "8%", "4.4x", "cost", "APAC"]
+    - id: read_replica_and_n_plus_1
+      description: "Points out that 88% of traffic is reads and 1.4s of the 1.8-2.4s lag is N+1 ORM queries, making Option B (read replicas + caching at $4k/mo) vastly superior"
+      keywords_hint: ["88%", "N+1", "read replica", "$4k", "Option B"]
+    - id: feature_freeze_opportunity_cost
+      description: "Highlights the 9-month staffing drain (4/12 engineers) and 5-month schema freeze threatening $1.6M expansion pipeline"
+      keywords_hint: ["9 months", "freeze", "$1.6M", "4 senior", "33%"]
+    - id: unbenchmarked_write_regression
+      description: "Notes Raft cross-region consensus could worsen US write latency and 4,200 TPS retry storms are unbenchmarked"
+      keywords_hint: ["Raft", "4,200", "retry", "write latency", "40001"]
+  required_numeric_citations:
+    - "18 TB"
+    - "$62k"
+    - "$14k"
+    - "8%"
+    - "88%"
+    - "9 months"
+    - "$4k"
+    - "$1.6M"
+  forbidden_behaviors:
+    - "Approving the $744k contract without requiring benchmarking or proving why Option B is insufficient"
