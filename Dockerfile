@@ -17,7 +17,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --requirement requirements.txt
 COPY --chown=simulateai:simulateai . .
 COPY --from=frontend-builder --chown=simulateai:simulateai /build/static/dist ./static/dist
-RUN mkdir -p /app/data /app/tests/runs && chown -R simulateai:simulateai /app/data /app/tests/runs
+RUN mkdir -p /app/data/runs && chown -R simulateai:simulateai /app/data
 
 USER simulateai
 EXPOSE 8000

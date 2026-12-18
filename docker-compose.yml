@@ -12,9 +12,7 @@ services:
     restart: unless-stopped
     init: true
     volumes:
-      - run_data:/app/tests/runs
       - app_data:/app/data
 
 volumes:
-  run_data:
   app_data:

@@ -23,7 +23,7 @@ from typing import Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from config import DEFAULT_MODEL, LLM_PROVIDER, OLLAMA_HOST
-from src.cli.simulation import run_simulation_pipeline
+from src.engine.pipeline import run_simulation_pipeline
 from src.export.serialization import serialize_simulation_result
 from src.llm.client import OllamaClient
 from tests.benchmark.baseline import evaluate_baseline_pairs, run_direct_baseline

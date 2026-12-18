@@ -1,12 +1,10 @@
 """End-to-end tests for adversarial debate mode."""
 
 import asyncio
-import json
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
 from src.agent.adversary import ArgumentClaim, AdversarialRoundResult
-from src.cli.simulation import _run_adversarial_debate
+from src.engine.adversarial import run_adversarial_debate
 
 
 # --- Helpers ---
@@ -186,7 +184,7 @@ class TestRunAdversarialDebate:
 
         events = []
 
-        decisions_r2, adversarial_result = await _run_adversarial_debate(
+        decisions_r2, adversarial_result = await run_adversarial_debate(
             agents=agents,
             decisions_r1=decisions_r1,
             stimulus="Test stimulus for adversarial debate",
@@ -223,7 +221,7 @@ class TestRunAdversarialDebate:
         adversary_map = _make_adversary_map(agents, decisions_r1)
         semaphore = asyncio.Semaphore(5)
 
-        decisions_r2, result = await _run_adversarial_debate(
+        decisions_r2, result = await run_adversarial_debate(
             agents=agents,
             decisions_r1=decisions_r1,
             stimulus="Test",
@@ -248,7 +246,7 @@ class TestRunAdversarialDebate:
         adversary_map = _make_adversary_map(agents, decisions_r1)
         semaphore = asyncio.Semaphore(5)
 
-        _, result = await _run_adversarial_debate(
+        _, result = await run_adversarial_debate(
             agents=agents,
             decisions_r1=decisions_r1,
             stimulus="Test scenario",

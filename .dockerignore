@@ -11,11 +11,12 @@ __pycache__
 frontend/node_modules
 frontend/tsconfig.tsbuildinfo
 static/dist
-tests/runs/*
-data/*.db
+temp
+data
 *.db
-graphify-out
+tests/runs
+tests/benchmark/results
 .playwright-mcp
-docs/superpowers
+.hermes
 .DS_Store
 Thumbs.db

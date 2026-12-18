@@ -15,7 +15,7 @@ def write_bundle(result: dict[str, Any], out_dir: Path) -> Path:
         result: The dict returned by run_simulation_pipeline (must include
                 schema, profiles, decisions_r1/r2/r3, adversary_map, valence,
                 crisis_event, resilience_metrics, report_md, timings).
-        out_dir: The run output directory (e.g. tests/runs/20260624-112828__04_ai_proctoring).
+        out_dir: The run output directory (e.g. data/runs/20260624-112828__04_ai_proctoring).
 
     Returns:
         Path to the created bundle directory.

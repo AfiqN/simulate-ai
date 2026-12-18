@@ -11,11 +11,11 @@
 [![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB.svg)](https://python.org)
 [![React 19](https://img.shields.io/badge/react-19-61DAFB.svg)](https://react.dev)
 
-[Live Demo](https://simulate-ai-production.up.railway.app) · [Methodology](docs/methodology.md) · [Architecture](docs/architecture.md) · [Limitations](docs/limitations.md)
+[Live Demo](https://simulate-ai-production.up.railway.app) · [Methodology](docs/methodology.md) · [Architecture](docs/architecture.md) · [Benchmark](docs/benchmark.md) · [Limitations](docs/limitations.md)
 
 </div>
 
-![SimulateAI landing page](docs/screenshot-landing.png)
+![SimulateAI landing page](docs/assets/screenshot-landing.png)
 
 ## What it does
 
@@ -156,7 +156,7 @@ Portfolio v1 is designed for a **single application instance with one worker**, 
 
 ## Security and contributing
 
-Report vulnerabilities using [SECURITY.md](SECURITY.md). Development workflow is in [CONTRIBUTING.md](CONTRIBUTING.md). Planned work is tracked in [ROADMAP.md](ROADMAP.md).
+Report vulnerabilities using [SECURITY.md](SECURITY.md). Development workflow is in [CONTRIBUTING.md](CONTRIBUTING.md). Planned work is tracked in [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

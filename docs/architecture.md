@@ -11,7 +11,7 @@ FastAPI single process / one worker
   ├─ capability access checks
   ├─ SQLite quota and run metadata
   ├─ in-memory active job registry and event buffers
-  └─ async simulation pipeline
+  └─ async simulation pipeline (src/engine/)
        ├─ schema architect
        ├─ optional RAG enrichment
        ├─ persona swarm
@@ -40,7 +40,7 @@ The event bus assigns a monotonically increasing sequence per run and keeps a bo
 
 ## Persistence and lifecycle
 
-SQLite stores run metadata, capability hashes, share state, and privacy-preserving usage events. Canonical result bundles are written below `tests/runs/`. Startup marks interrupted queued/running rows failed. Periodic maintenance removes expired terminal jobs, event buffers, quota events, safe filesystem bundles, and their database rows.
+SQLite stores run metadata, capability hashes, share state, and privacy-preserving usage events. Canonical result bundles are written below `data/runs/`. Startup marks interrupted queued/running rows failed. Periodic maintenance removes expired terminal jobs, event buffers, quota events, safe filesystem bundles, and their database rows.
 
 Shutdown order is deliberate: stop maintenance, cancel/wait for simulation jobs, finish webhook delivery, then close SQLite. Provider and RAG HTTP clients are closed on success, failure, cancellation, and early exit. Per-request API keys are removed from job memory at terminal state.
 

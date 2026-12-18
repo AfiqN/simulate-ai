@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from src.cli.simulation import run_simulation_pipeline
+from src.engine.pipeline import run_simulation_pipeline
 from src.export.bundle import write_bundle
 from src.export.serialization import serialize_simulation_result
 from src.llm.client import OllamaClient
@@ -17,7 +17,7 @@ from src.persistence.db import update_run
 from config import OLLAMA_HOST, DEFAULT_MODEL, MAX_CONCURRENCY, JOB_RETENTION_SECONDS
 
 
-RUNS_DIR = Path(__file__).resolve().parent.parent.parent / "tests" / "runs"
+RUNS_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "runs"
 
 
 class SimulationJob:

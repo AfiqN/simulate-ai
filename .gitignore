@@ -152,23 +152,25 @@ Thumbs.db
 *.swp
 *.swo
 *~
+# Local assistant instructions & scratch files
 CLAUDE.md
+temp/
 
-# Test transcripts (regenerated per run)
+# Runtime data & SQLite databases
+data/
+*.db
+
+# Generated test/benchmark artifacts
 tests/runs/
 tests/benchmark/results/
 
-# SQLite databases
-*.db
-data/frontend/node_modules/
+# Frontend local artifacts
 frontend/node_modules/
 frontend/tsconfig.tsbuildinfo
 
-# Generated outputs
-graphify-out/
+# Local agent/browser tooling artifacts
 .playwright-mcp/
 .hermes/
-dy
 
 # Production SPA is intentionally committed for direct Python deployments.
 !static/dist/

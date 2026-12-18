@@ -1,6 +1,11 @@
+import asyncio
+
+from rich.live import Live
 from rich.panel import Panel
+from rich.rule import Rule
 from rich.table import Table
 
+from src.agent.agent import Agent
 from src.agent.profile import AgentProfile
 from src.cli import console
 from src.schema.simulation_schema import SimulationSchema
@@ -140,3 +145,62 @@ def render_round_panel(round_label: str, decision: dict, schema: SimulationSchem
             border_style=style,
         )
     )
+
+
+async def drive_live_table(statuses: list[dict], title: str, in_progress_labels: set[str]) -> None:
+    with Live(make_parallel_status_table(statuses, title), refresh_per_second=5) as live:
+        while any(s["status"] in in_progress_labels or s["status"] == "Pending..." for s in statuses):
+            await asyncio.sleep(0.2)
+            live.update(make_parallel_status_table(statuses, title))
+        live.update(make_parallel_status_table(statuses, title))
+
+
+def render_final_summary(
+    schema: SimulationSchema,
+    agents: list[Agent],
+    decisions_r1: list[dict],
+    decisions_r2: list[dict],
+    decisions_r3: list[dict],
+    dur_r1: float,
+    dur_r2: float,
+    dur_r3: float,
+) -> None:
+    console.print(Rule("[bold magenta]SIMULATION CONCLUDED[/bold magenta]"))
+    console.print(
+        f"• Round 1 Time : [green]{dur_r1:.2f}s[/green]\n"
+        f"• Round 2 Time : [green]{dur_r2:.2f}s[/green]\n"
+        f"• Round 3 Time : [green]{dur_r3:.2f}s[/green]\n"
+        f"• Total        : [yellow]{dur_r1 + dur_r2 + dur_r3:.2f}s[/yellow] "
+        f"for [yellow]{len(agents)}[/yellow] agents across 3 rounds.\n"
+    )
+
+    r1_lookup = {d["id"]: d for d in decisions_r1}
+    r2_lookup = {d["id"]: d for d in decisions_r2}
+
+    res_table = Table(title="3-Round Verdict Comparison", border_style="magenta")
+    res_table.add_column("Archetype", style="bold yellow")
+    res_table.add_column("R1", style="bold")
+    res_table.add_column("R2", style="bold")
+    res_table.add_column("R3", style="bold")
+    res_table.add_column("Final State", style="magenta")
+    res_table.add_column("Resources", style="green")
+
+    def tag(action: str) -> str:
+        style = action_style(action, schema)
+        return f"[{style}]{action}[/{style}]"
+
+    for d in decisions_r3:
+        aid = d["id"]
+        r1 = r1_lookup.get(aid, {})
+        r2 = r2_lookup.get(aid, {})
+        profile = next(a.profile for a in agents if a.profile.agent_id == aid)
+        res_table.add_row(
+            d["archetype"],
+            tag(r1.get("action", "?")),
+            tag(r2.get("action", "?")),
+            tag(d["action"]),
+            d["new_state"],
+            format_resources(profile),
+        )
+
+    console.print(res_table)
