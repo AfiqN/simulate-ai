@@ -26,6 +26,8 @@ from config import DEFAULT_MODEL, LLM_PROVIDER, OLLAMA_HOST
 from src.engine.pipeline import run_simulation_pipeline
 from src.export.serialization import serialize_simulation_result
 from src.llm.client import OllamaClient
+from src.report.compiler import compute_resilience_metrics
+from src.schema.simulation_schema import SimulationSchema
 from tests.benchmark.baseline import evaluate_baseline_pairs, run_direct_baseline
 from tests.benchmark.checks import (
     _collect_corpus,
@@ -54,6 +56,7 @@ async def run_benchmark(
     mode_override: Optional[str] = None,
     with_baseline: bool = False,
     use_judge: bool = False,
+    agents_override: Optional[int] = None,
     save_dir: Optional[Path] = None,
 ) -> BenchmarkSuiteResult:
     """Execute selected benchmark cases and compute all 8 metrics."""
@@ -88,7 +91,11 @@ async def run_benchmark(
                     raw_result = await run_simulation_pipeline(
                         client=client,
                         stimulus=case.stimulus,
-                        agent_count=case.run_config.agent_count,
+                        agent_count=(
+                            max(len(case.custom_stakeholders), agents_override)
+                            if agents_override is not None
+                            else case.run_config.agent_count
+                        ),
                         concurrency=case.run_config.concurrency,
                         crisis_override=case.run_config.crisis_override,
                         headless=True,
@@ -173,6 +180,36 @@ async def run_benchmark(
     return suite
 
 
+def replay_snapshots(replay_dir: Path, cases: list[BenchmarkCase]) -> BenchmarkSuiteResult:
+    """Re-score saved canonical snapshots with zero LLM calls."""
+    snap_dir = replay_dir / "snapshots" if (replay_dir / "snapshots").is_dir() else replay_dir
+    suite = BenchmarkSuiteResult(
+        model="replay",
+        provider="local",
+        mode="replay",
+        runs_per_case=1,
+        timestamp=datetime.now().isoformat(),
+    )
+    cases_by_id = {c.id: c for c in cases}
+    for case in cases:
+        for run_idx, snap_path in enumerate(sorted(snap_dir.glob(f"{case.id}_run*.json"))):
+            snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            rounds = snap.get("rounds") or {}
+            schema = SimulationSchema.from_dict(snap["schema"])
+            snap["resilience_metrics"] = compute_resilience_metrics(
+                rounds.get("r2") or [], rounds.get("r3") or [], schema,
+            )
+            ev = evaluate_run_deterministic(case, snap, run_index=run_idx)
+            suite.case_evals.append(ev)
+            status = "OK" if ev.verdict_calibrated else ("INV!" if ev.catastrophic_inversion else "MISS")
+            print(f"   [{case.id}] replay {snap_path.name}: verdict={ev.verdict} [{status}] U={ev.mean_utility_r3:+.2f}")
+    suite.pair_evals = evaluate_pairs(suite.case_evals, cases_by_id=cases_by_id)
+    suite.consistency = compute_multi_run_consistency(suite.case_evals)
+    print("\n=== REPLAY SCORECARD (0 TOKENS) ===")
+    print(json.dumps(compute_scorecard(suite), indent=2))
+    return suite
+
+
 def _print_dry_run(cases: list[BenchmarkCase]) -> None:
     print(f"Validated {len(cases)} benchmark case(s):\n")
     for c in cases:
@@ -199,6 +236,8 @@ def main() -> None:
     parser.add_argument("--with-baseline", action="store_true", help="Also run Direct Single-Call LLM baseline")
     parser.add_argument("--judge", action="store_true", help="Run Tier B verbatim-quote LLM checklist audit")
     parser.add_argument("--dry-run", action="store_true", help="Validate YAML cases and exit without LLM calls")
+    parser.add_argument("--agents", type=int, default=None, help="Override agent count per case (saves tokens)")
+    parser.add_argument("--replay", type=Path, default=None, help="Re-score saved snapshots directory with 0 tokens")
     parser.add_argument("--save-dir", type=Path, default=None, help="Directory for reports and snapshots")
     args = parser.parse_args()
 
@@ -216,6 +255,10 @@ def main() -> None:
         _print_dry_run(cases)
         return
 
+    if args.replay is not None:
+        replay_snapshots(args.replay, cases)
+        return
+
     asyncio.run(
         run_benchmark(
             cases,
@@ -225,6 +268,7 @@ def main() -> None:
             mode_override=args.mode,
             with_baseline=args.with_baseline,
             use_judge=args.judge,
+            agents_override=args.agents,
             save_dir=args.save_dir,
         )
     )

@@ -25,8 +25,8 @@ Quick depth runs initial assessment plus crisis; Standard runs perception/debate
 
 The report compiler—not the narrative LLM—assigns the verdict from computed metrics. Current thresholds are:
 
-- **Resilient:** stability score at least `0.6`, utility drift at least `-0.2`, and terminal-action delta at most `0.2`.
-- **Fragile:** stability below `0.4`, utility drift below `-0.4`, or terminal-action delta above `0.4`.
+- **Fragile:** stability below `0.4`, utility drift below `-0.4`, terminal-action delta above `0.4`, Round 3 mean utility at or below `-0.2`, Round 2 mean utility at or below `-0.3` with Round 3 below `0.15`, or at least `50%` negative terminal actions in Round 3.
+- **Resilient:** stability at least `0.6`, utility drift at least `-0.2`, terminal-action delta at most `0.2`, Round 2 mean utility at least `0.0`, Round 3 mean utility at least `0.1`, and fewer than `25%` negative terminal actions in Round 3.
 - **Moderate:** outcomes between those boundaries.
 - **Indeterminate:** insufficient comparable rounds.
 

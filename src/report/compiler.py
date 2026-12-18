@@ -34,6 +34,8 @@ def compute_resilience_metrics(
             "terminal_share_r2": 0.0,
             "terminal_share_r3": 0.0,
             "terminal_share_delta": 0.0,
+            "mean_utility_r2": 0.0,
+            "mean_utility_r3": 0.0,
             "verdict": "Indeterminate",
             "rationale": "no paired R2-R3 decisions available",
             "paired_count": 0,
@@ -65,18 +67,38 @@ def compute_resilience_metrics(
     terminal_r2 = sum(1 for r2, _ in paired if r2.get("action") in terminal_set) / n
     terminal_r3 = sum(1 for _, r3 in paired if r3.get("action") in terminal_set) / n
     terminal_delta = terminal_r3 - terminal_r2
+    mean_utility_r2 = sum(r2.get("utility", 0.0) for r2, _ in paired) / n
+    mean_utility_r3 = sum(r3.get("utility", 0.0) for _, r3 in paired) / n
+    negative_terminal_r3 = (
+        sum(1 for _, r3 in paired if r3.get("action") in terminal_set and r3.get("utility", 0.0) < 0) / n
+    )
 
-    if decision_stability >= 0.6 and utility_drift_mean >= -0.2 and terminal_delta <= 0.2:
-        verdict: ResilienceVerdict = "Resilient"
-    elif decision_stability < 0.4 or utility_drift_mean < -0.4 or terminal_delta > 0.4:
-        verdict = "Fragile"
+    if (
+        decision_stability < 0.4
+        or utility_drift_mean < -0.4
+        or terminal_delta > 0.4
+        or mean_utility_r3 <= -0.2
+        or (mean_utility_r2 <= -0.3 and mean_utility_r3 < 0.15)
+        or negative_terminal_r3 >= 0.5
+    ):
+        verdict: ResilienceVerdict = "Fragile"
+    elif (
+        decision_stability >= 0.6
+        and utility_drift_mean >= -0.2
+        and terminal_delta <= 0.2
+        and mean_utility_r3 >= 0.1
+        and mean_utility_r2 >= 0.0
+        and negative_terminal_r3 < 0.25
+    ):
+        verdict = "Resilient"
     else:
         verdict = "Moderate"
 
     rationale = (
         f"stability={decision_stability:.2f} ({same_action}/{n} held), "
         f"utility drift={utility_drift_mean:+.2f}, "
-        f"terminal share {terminal_r2:.2f}->{terminal_r3:.2f}"
+        f"terminal share {terminal_r2:.2f}->{terminal_r3:.2f}, "
+        f"mean U={mean_utility_r2:+.2f}->{mean_utility_r3:+.2f}"
     )
 
     return {
@@ -85,6 +107,8 @@ def compute_resilience_metrics(
         "terminal_share_r2": terminal_r2,
         "terminal_share_r3": terminal_r3,
         "terminal_share_delta": terminal_delta,
+        "mean_utility_r2": mean_utility_r2,
+        "mean_utility_r3": mean_utility_r3,
         "verdict": verdict,
         "rationale": rationale,
         "paired_count": n,

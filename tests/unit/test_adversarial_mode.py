@@ -1,6 +1,8 @@
 """End-to-end tests for adversarial debate mode."""
 
 import asyncio
+from unittest.mock import AsyncMock
+
 import pytest
 
 from src.agent.adversary import ArgumentClaim, AdversarialRoundResult
@@ -259,6 +261,28 @@ class TestRunAdversarialDebate:
         )
 
         assert 0.0 <= result.survival_rate <= 1.0
+
+    @pytest.mark.asyncio
+    async def test_negative_utility_dampened_at_most_half_and_empty_claims_unchanged(self):
+        agents = _make_agents(2)
+        agents[0].extract_claims = AsyncMock(return_value=[{"claim": "Fatal flaw", "evidence": "e"}])
+        agents[0].attack_claims = AsyncMock(return_value=[])
+        agents[0].defend_claim = AsyncMock(return_value={"response": "concede", "argument": "You are right"})
+        agents[1].extract_claims = AsyncMock(return_value=[])
+        agents[1].attack_claims = AsyncMock(return_value=[{"flaw": "bad", "counter_evidence": "x", "severity": "fatal"}])
+        decisions_r1 = _make_decisions_r1(agents)
+        decisions_r1[0]["utility"] = -0.6
+        decisions_r1[1]["utility"] = -0.4
+        decisions_r2, _ = await run_adversarial_debate(
+            agents=agents,
+            decisions_r1=decisions_r1,
+            stimulus="Test",
+            adversary_map=_make_adversary_map(agents, decisions_r1),
+            semaphore=asyncio.Semaphore(2),
+            headless=True,
+        )
+        assert decisions_r2[0]["utility"] == pytest.approx(-0.3)
+        assert decisions_r2[1]["utility"] == pytest.approx(-0.4)
 
 
 class TestSimulationRequestModel:

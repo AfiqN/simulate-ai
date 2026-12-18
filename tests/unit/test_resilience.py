@@ -71,3 +71,38 @@ def test_terminal_share_delta_tracks_action_terminality():
     result = compute_resilience_metrics(r2, r3, schema)
     assert result["terminal_share_r2"] == 0.0
     assert result["terminal_share_r3"] == 0.5
+
+
+def test_fragile_when_steady_negative_opposition():
+    schema = make_schema()
+    r2 = [_decision(f"A{i}", "REJECT", -0.6) for i in range(5)]
+    r3 = [_decision(f"A{i}", "REJECT", -0.6) for i in range(5)]
+    result = compute_resilience_metrics(r2, r3, schema)
+    assert result["decision_stability"] == 1.0
+    assert result["verdict"] == "Fragile"
+
+
+def test_fragile_when_pre_crisis_rejection_partially_rebounds():
+    schema = make_schema()
+    r2 = [_decision(f"A{i}", "AMEND", -0.35) for i in range(5)]
+    r3 = [_decision(f"A{i}", "AMEND", 0.07) for i in range(5)]
+    result = compute_resilience_metrics(r2, r3, schema)
+    assert result["verdict"] == "Fragile"
+
+
+def test_resilient_when_terminal_action_is_positive():
+    from src.schema.simulation_schema import ActionDefinition
+    schema = make_schema()
+    schema.actions.append(ActionDefinition(name="APPROVE", description="Approve", is_terminal=True))
+    r2 = [_decision(f"A{i}", "APPROVE", 0.5) for i in range(5)]
+    r3 = [_decision(f"A{i}", "APPROVE", 0.5) for i in range(5)]
+    result = compute_resilience_metrics(r2, r3, schema)
+    assert result["verdict"] == "Resilient"
+
+
+def test_moderate_when_balanced_tradeoff_near_zero():
+    schema = make_schema()
+    r2 = [_decision(f"A{i}", "AMEND", 0.02) for i in range(5)]
+    r3 = [_decision(f"A{i}", "AMEND", 0.02) for i in range(5)]
+    result = compute_resilience_metrics(r2, r3, schema)
+    assert result["verdict"] == "Moderate"

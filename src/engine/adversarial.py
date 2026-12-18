@@ -261,13 +261,10 @@ async def run_adversarial_debate(
         agent_claims = claims_by_agent.get(agent.profile.agent_id, [])
         surviving = [c for c in agent_claims if c.survived]
 
-        # Utility adjusted: penalize agents whose claims got destroyed
+        # Dampen conviction by up to 50% when claims fail; keep utility unchanged if none extracted.
         original_utility = decisions_r1[i].get("utility", 0.0)
-        if agent_claims:
-            survival_factor = len(surviving) / len(agent_claims)
-        else:
-            survival_factor = 0.5
-        adjusted_utility = original_utility * survival_factor
+        survival_factor = (len(surviving) / len(agent_claims)) if agent_claims else 1.0
+        adjusted_utility = original_utility * (0.5 + 0.5 * survival_factor)
 
         # Statement synthesized from surviving claims
         if surviving:
