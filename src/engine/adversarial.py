@@ -80,15 +80,15 @@ async def _throttled_attack(
         return await agent.attack_claims(target_claims, target_archetype, stimulus)
 
 
-async def _throttled_defend(
+async def _throttled_defend_batch(
     agent: Agent,
-    claim: str,
-    attack_text: str,
-    severity: str,
+    attacked_claims: list[dict[str, str]],
     semaphore: asyncio.Semaphore,
-) -> dict:
+    idx: int,
+) -> list[dict]:
+    await asyncio.sleep(idx * 0.2)
     async with semaphore:
-        return await agent.defend_claim(claim, attack_text, severity)
+        return await agent.defend_claims(attacked_claims)
 
 
 async def run_adversarial_debate(
@@ -192,57 +192,65 @@ async def run_adversarial_debate(
                 claim_obj.attack_text = attack.get("flaw", "") + " " + attack.get("counter_evidence", "")
                 claim_obj.attack_severity = attack.get("severity", "serious")
 
-    # --- R2c: Defend (parallel — each agent defends their attacked claims) ---
+    # --- R2c: Defend (batched — one call per agent with attacked claims) ---
     _progress("R2c: Defending claims...")
     if headless:
         _emit({"type": "stage", "stage": "adversarial_r2c", "progress": 70})
 
     defend_tasks = []
-    defend_claim_refs: list[ArgumentClaim] = []
+    defend_batches: list[list[ArgumentClaim]] = []
 
     for i, agent in enumerate(agents):
-        for claim_obj in claims_by_agent.get(agent.profile.agent_id, []):
-            if not claim_obj.attack_text:
-                # Not attacked — survives by default
-                continue
-            defend_tasks.append(
-                asyncio.create_task(
-                    _throttled_defend(agent, claim_obj.claim_text, claim_obj.attack_text, claim_obj.attack_severity, semaphore)
-                )
-            )
-            defend_claim_refs.append(claim_obj)
+        attacked_objs = [
+            c for c in claims_by_agent.get(agent.profile.agent_id, [])
+            if c.attack_text
+        ]
+        if not attacked_objs:
+            continue
+        payload = [
+            {"claim": c.claim_text, "attack": c.attack_text, "severity": c.attack_severity}
+            for c in attacked_objs
+        ]
+        defend_tasks.append(
+            asyncio.create_task(_throttled_defend_batch(agent, payload, semaphore, i))
+        )
+        defend_batches.append(attacked_objs)
 
-    defend_results = await asyncio.gather(*defend_tasks)
+    defend_batch_results = await asyncio.gather(*defend_tasks)
 
     # Apply defense results to claims
-    for idx, claim_obj in enumerate(defend_claim_refs):
-        defense = defend_results[idx]
-        response_type = defense.get("response", "concede").lower()
-        claim_obj.defense_response = response_type
-        claim_obj.defense_text = defense.get("argument", "")
-        claim_obj.amended_claim = defense.get("amended_claim", "")
+    for batch_objs, defenses in zip(defend_batches, defend_batch_results):
+        for j, claim_obj in enumerate(batch_objs):
+            defense = defenses[j] if j < len(defenses) else {}
+            response_type = str(defense.get("response") or "concede").strip().lower()
+            defense_text = str(defense.get("argument") or "")
+            new_evidence = str(defense.get("new_evidence") or "")
+            amended_claim = str(defense.get("amended_claim") or "")
+            claim_obj.defense_response = response_type
+            claim_obj.defense_text = defense_text
+            claim_obj.amended_claim = amended_claim
 
-        # Determine survival with severity-based ruling:
-        # - "fatal" attack + "amend" defense = defeated (amendment can't fix broken logic)
-        # - "fatal" attack + defense acknowledges flaw = defeated
-        # - "serious" attack + "amend" with concession language = defeated
-        if response_type == "concede":
-            claim_obj.status = "defeated"
-        elif response_type == "amend":
-            # Severity gate: fatal attacks cannot be amended away
-            if claim_obj.attack_severity == "fatal":
+            if response_type == "concede":
                 claim_obj.status = "defeated"
-            # Detect pseudo-concessions disguised as amendments
-            elif _is_pseudo_concession(claim_obj.defense_text):
-                claim_obj.status = "defeated"
-            else:
-                claim_obj.status = "amended"
-        else:  # "rebut"
-            # Even rebuttals against fatal attacks need new evidence
-            if claim_obj.attack_severity == "fatal" and _is_pseudo_concession(claim_obj.defense_text):
-                claim_obj.status = "defeated"
-            else:
-                claim_obj.status = "standing"
+            elif response_type == "amend":
+                if (
+                    claim_obj.attack_severity == "fatal"
+                    or _is_pseudo_concession(defense_text)
+                    or not amended_claim.strip()
+                    or amended_claim.strip().lower() == claim_obj.claim_text.strip().lower()
+                ):
+                    claim_obj.status = "defeated"
+                else:
+                    claim_obj.status = "amended"
+            else:  # "rebut"
+                if (
+                    _is_pseudo_concession(defense_text)
+                    or (claim_obj.attack_severity == "fatal" and len(new_evidence.strip()) < 15)
+                    or (len(defense_text.strip()) < 15 and len(new_evidence.strip()) < 15)
+                ):
+                    claim_obj.status = "defeated"
+                else:
+                    claim_obj.status = "standing"
 
     adversarial_result = AdversarialRoundResult(claims=all_claims)
 

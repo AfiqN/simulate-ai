@@ -134,13 +134,11 @@ class ExecutiveCompiler:
 
         if valence == "validation":
             framing = (
-                "Identify the single most dominant ASSUMPTION, FEAR, or BLOCKER voiced in the Round 2 debate transcript below, "
-                "then synthesize ONE realistic external event that UNEXPECTEDLY VALIDATES the stimulus or REMOVES that blocker. "
-                "The event should be plausible vindication or favorable shift (e.g. a regulator endorses, a competitor exits, "
-                "a key risk is empirically debunked, a major partner signals support). It must still fit one of the allowed "
-                "crisis dimensions, treated as an inverted/positive realization of that dimension "
-                "(e.g. \"regulatory_crackdown\" → \"regulatory sandbox approval\"; "
-                "\"competitor_counter_demo\" → \"competitor publicly withdraws comparable product\")."
+                "Identify a realistic external tailwind (e.g. stronger market demand, partner interest, competitor stumble, "
+                "or independent benchmark) that fits one of the allowed crisis dimensions as a positive shift. "
+                "STRICT CONSTRAINT: DO NOT invent regulatory exemptions, sandboxes, legal waivers, retroactive legality, "
+                "free bailouts, or windfalls that erase compliance violations, negative unit economics, missing data, "
+                "or hard stakeholder red-lines. Any structural flaw in the stimulus MUST remain intact."
             )
         else:
             framing = (
@@ -280,6 +278,7 @@ The following external crisis was synthesized and injected into the simulation:
 - Verdict: {r['verdict']}
 - Decision stability (R2→R3): {r['decision_stability']:.2f} ({r['paired_count']} agents tracked)
 - Mean utility drift (R3 − R2): {r['utility_drift_mean']:+.2f}
+- Mean utility R2 → R3: {r.get('mean_utility_r2', 0.0):+.2f} → {r.get('mean_utility_r3', 0.0):+.2f}
 - Terminal-action share R2 → R3: {r['terminal_share_r2']:.2f} → {r['terminal_share_r3']:.2f} (Δ {r['terminal_share_delta']:+.2f})
 {dim_drift_line}- Rationale: {r['rationale']}
 """
@@ -330,6 +329,8 @@ Write a concise Markdown report with ONLY these 3 sections:
 
 Rules:
 - Reference the pre-computed metrics above when citing numbers. Do NOT invent statistics.
+- Quote exact numbers, percentages, timelines, and named laws/constraints from the original stimulus when citing flaws or recommendations.
+- When the stimulus omits essential metrics (budget, timeline, owner, unit economics, or legal basis), explicitly list those missing-data gaps instead of assuming values.
 - Do not output <thought> blocks, scratch reasoning, or section drafts. Output only the final report.
 - Do not wrap the report in code fences or quote it.
 - Keep the entire output under 300 words.
@@ -376,6 +377,8 @@ Write a professional Markdown report with these sections, in this order. Adapt t
 
 Rules:
 - Reference the pre-computed metrics above when citing numbers. Do NOT invent statistics.
+- Quote exact numbers, percentages, timelines, and named laws/constraints from the original stimulus when citing flaws or recommendations.
+- When the stimulus omits essential metrics (budget, timeline, owner, unit economics, or legal basis), explicitly list those missing-data gaps instead of assuming values.
 - Do not output <thought> blocks, scratch reasoning, or section drafts. Output only the final report.
 - Do not wrap the report in code fences or quote it.
 - Use Markdown headers (## and ###), bullet lists, and bold sparingly. Do not use backticks for paths or filenames.

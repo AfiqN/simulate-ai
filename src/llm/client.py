@@ -1,6 +1,7 @@
 import asyncio
 import httpx
 import json
+import os
 from typing import Any, AsyncGenerator, Optional
 
 from config import LLM_PROVIDER, OLLAMA_HOST, GEMINI_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL, REQUEST_TIMEOUT
@@ -167,6 +168,15 @@ class UnifiedLLMClient:
                 except json.JSONDecodeError:
                     continue
 
+    @staticmethod
+    def _apply_ollama_env(payload: dict[str, Any]) -> None:
+        think = os.getenv("OLLAMA_THINK", "").strip().lower()
+        if think in ("true", "false"):
+            payload["think"] = think == "true"
+        num_ctx = os.getenv("OLLAMA_NUM_CTX", "").strip()
+        if num_ctx.isdigit() and int(num_ctx) > 0:
+            payload["options"] = {"num_ctx": int(num_ctx)}
+
     async def _stream_ollama(
         self,
         client: httpx.AsyncClient,
@@ -175,6 +185,7 @@ class UnifiedLLMClient:
         timeout: float,
     ) -> AsyncGenerator[str, None]:
         payload = {"model": model, "messages": messages, "stream": True}
+        self._apply_ollama_env(payload)
 
         async with client.stream(
             "POST",
@@ -263,6 +274,7 @@ class UnifiedLLMClient:
             "messages": messages,
             "stream": False,
         }
+        self._apply_ollama_env(payload)
         if response_format:
             if response_format.get("type") == "json_schema":
                 payload["format"] = response_format["json_schema"]["schema"]

@@ -66,11 +66,14 @@ class _FakeAgent:
             for _ in target_claims
         ]
 
-    async def defend_claim(self, claim, attack_text, severity):
+    async def defend_claims(self, attacked_claims):
         # First claim rebuts, second concedes
-        if "Second" in claim:
-            return {"response": "concede", "argument": "", "amended_claim": ""}
-        return {"response": "rebut", "argument": "My defense argument", "amended_claim": ""}
+        return [
+            {"response": "concede", "argument": "", "new_evidence": "", "amended_claim": ""}
+            if "Second" in c["claim"]
+            else {"response": "rebut", "argument": "My defense argument", "new_evidence": "New concrete proof data", "amended_claim": ""}
+            for c in attacked_claims
+        ]
 
 
 def _make_agents(n=3):
@@ -267,7 +270,7 @@ class TestRunAdversarialDebate:
         agents = _make_agents(2)
         agents[0].extract_claims = AsyncMock(return_value=[{"claim": "Fatal flaw", "evidence": "e"}])
         agents[0].attack_claims = AsyncMock(return_value=[])
-        agents[0].defend_claim = AsyncMock(return_value={"response": "concede", "argument": "You are right"})
+        agents[0].defend_claims = AsyncMock(return_value=[{"response": "concede", "argument": "You are right"}])
         agents[1].extract_claims = AsyncMock(return_value=[])
         agents[1].attack_claims = AsyncMock(return_value=[{"flaw": "bad", "counter_evidence": "x", "severity": "fatal"}])
         decisions_r1 = _make_decisions_r1(agents)
@@ -283,6 +286,84 @@ class TestRunAdversarialDebate:
         )
         assert decisions_r2[0]["utility"] == pytest.approx(-0.3)
         assert decisions_r2[1]["utility"] == pytest.approx(-0.4)
+
+    @pytest.mark.asyncio
+    async def test_defend_claims_batched_once_per_agent(self):
+        agents = _make_agents(2)
+        spy_0 = AsyncMock(wraps=agents[0].defend_claims)
+        spy_1 = AsyncMock(wraps=agents[1].defend_claims)
+        agents[0].defend_claims = spy_0
+        agents[1].defend_claims = spy_1
+        decisions_r1 = _make_decisions_r1(agents)
+        await run_adversarial_debate(
+            agents=agents,
+            decisions_r1=decisions_r1,
+            stimulus="Test",
+            adversary_map=_make_adversary_map(agents, decisions_r1),
+            semaphore=asyncio.Semaphore(2),
+            headless=True,
+        )
+        assert spy_0.await_count == 1
+        assert spy_1.await_count == 1
+        assert len(spy_0.await_args.args[0]) == 2
+
+    @pytest.mark.asyncio
+    async def test_fatal_rebut_requires_new_evidence(self):
+        agents = _make_agents(2)
+        agents[0].extract_claims = AsyncMock(return_value=[
+            {"claim": "Claim A", "evidence": "e"},
+            {"claim": "Claim B", "evidence": "e"},
+        ])
+        agents[0].attack_claims = AsyncMock(return_value=[])
+        agents[0].defend_claims = AsyncMock(return_value=[
+            {"response": "rebut", "argument": "Still disagree strongly", "new_evidence": "", "amended_claim": ""},
+            {"response": "rebut", "argument": "Refuted by audit", "new_evidence": "Signed OJK memo #12 dated 2026", "amended_claim": ""},
+        ])
+        agents[1].extract_claims = AsyncMock(return_value=[])
+        agents[1].attack_claims = AsyncMock(return_value=[
+            {"flaw": "fatal 1", "counter_evidence": "x", "severity": "fatal"},
+            {"flaw": "fatal 2", "counter_evidence": "y", "severity": "fatal"},
+        ])
+        decisions_r1 = _make_decisions_r1(agents)
+        _, result = await run_adversarial_debate(
+            agents=agents,
+            decisions_r1=decisions_r1,
+            stimulus="Test",
+            adversary_map=_make_adversary_map(agents, decisions_r1),
+            semaphore=asyncio.Semaphore(2),
+            headless=True,
+        )
+        assert result.claims[0].status == "defeated"
+        assert result.claims[1].status == "standing"
+
+    @pytest.mark.asyncio
+    async def test_amend_without_material_change_is_defeated(self):
+        agents = _make_agents(2)
+        agents[0].extract_claims = AsyncMock(return_value=[
+            {"claim": "Claim A", "evidence": "e"},
+            {"claim": "Claim B", "evidence": "e"},
+        ])
+        agents[0].attack_claims = AsyncMock(return_value=[])
+        agents[0].defend_claims = AsyncMock(return_value=[
+            {"response": "amend", "argument": "Tweaked wording", "new_evidence": "", "amended_claim": ""},
+            {"response": "amend", "argument": "Same claim", "new_evidence": "", "amended_claim": "claim b"},
+        ])
+        agents[1].extract_claims = AsyncMock(return_value=[])
+        agents[1].attack_claims = AsyncMock(return_value=[
+            {"flaw": "gap 1", "counter_evidence": "x", "severity": "serious"},
+            {"flaw": "gap 2", "counter_evidence": "y", "severity": "serious"},
+        ])
+        decisions_r1 = _make_decisions_r1(agents)
+        _, result = await run_adversarial_debate(
+            agents=agents,
+            decisions_r1=decisions_r1,
+            stimulus="Test",
+            adversary_map=_make_adversary_map(agents, decisions_r1),
+            semaphore=asyncio.Semaphore(2),
+            headless=True,
+        )
+        assert result.claims[0].status == "defeated"
+        assert result.claims[1].status == "defeated"
 
 
 class TestSimulationRequestModel:

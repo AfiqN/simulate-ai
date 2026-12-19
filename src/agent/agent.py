@@ -195,6 +195,10 @@ You must commit to exactly one of these action verbs:
 --- DECISION LOGIC ---
 {self._render_decision_logic_prompt()}
 
+--- EVIDENCE DISCIPLINE ---
+- Cite exact numbers, percentages, timelines, and named regulations from the proposal whenever present.
+- Never fabricate missing numbers, budgets, timelines, or approvals. If essential decision data is missing, flag it explicitly as missing evidence and reflect that risk in your utility score.
+
 --- EMOTIONAL STATE VOCABULARY ---
 Pick one state that reflects your shift after this stimulus. Available states: {state_vocab}.
 
@@ -463,6 +467,7 @@ Your public statement was: "{statement}"
 Now distill your position into exactly 2-3 CONCRETE, FALSIFIABLE claims. Each claim must be:
 - Specific enough to be attacked with evidence or logic
 - Central to why you chose your action
+- Grounded in exact figures/terms from the stimulus, or explicitly flag a missing-data gap (never invent figures)
 - Not a tautology or unfalsifiable opinion
 
 Examples of GOOD claims (specific, attackable):
@@ -505,7 +510,7 @@ Output ONLY valid JSON:
 
         user_prompt = f"""You are {self.profile.archetype}. Your job is to DESTROY the following claims made by {target_archetype}.
 
-SCENARIO CONTEXT: "{stimulus[:300]}"
+SCENARIO CONTEXT: "{stimulus[:2000]}"
 
 THEIR CLAIMS:
 {claims_text}
@@ -532,36 +537,38 @@ Output ONLY valid JSON:
         except Exception:
             return [{"target_claim": c["claim"], "flaw": "Unable to generate attack", "counter_evidence": "", "severity": "minor"} for c in target_claims]
 
-    async def defend_claim(
+    async def defend_claims(
         self,
-        claim: str,
-        attack_text: str,
-        attack_severity: str,
+        attacked_claims: list[dict[str, str]],
         model: Optional[str] = None,
         depth: str = "standard",
-    ) -> dict[str, str]:
-        """R2c: Defend a claim that has been attacked. One chance."""
-        user_prompt = f"""You are {self.profile.archetype}. Your claim has been attacked:
+    ) -> list[dict[str, str]]:
+        """R2c: Defend all attacked claims for this agent in one batched call."""
+        if not attacked_claims:
+            return []
 
-YOUR CLAIM: "{claim}"
+        fallback = {"response": "concede", "argument": "Unable to parse defense", "new_evidence": "", "amended_claim": ""}
+        items = "\n".join(
+            f'  {i+1}. CLAIM: "{c["claim"]}"\n'
+            f'     ATTACK ({c["severity"]}): "{c["attack"]}"'
+            for i, c in enumerate(attacked_claims)
+        )
+        user_prompt = f"""You are {self.profile.archetype}. Defend your attacked claims below (one response per claim, in the same order):
 
-ATTACK: "{attack_text}"
-RATED SEVERITY: {attack_severity}
+{items}
 
-You have ONE chance to respond. Choose honestly:
-- REBUT: Provide a counter-argument that neutralizes the attack. You must introduce NEW evidence or logic not already in your original claim. A rebut MUST present new facts, data, or reasoning that the attacker did not consider.
-- CONCEDE: Acknowledge the flaw is genuine and your claim does not hold. Honest concession is not weakness — it strengthens your surviving claims and your credibility.
-- AMEND: Modify your claim to address the flaw while preserving the core insight. The amended claim must be SUBSTANTIALLY DIFFERENT from the original — not just softer language or hedging.
+For EACH claim, choose ONE response honestly:
+- REBUT: Neutralize the attack. For "fatal" or "serious" attacks, you MUST provide concrete `new_evidence` (facts, numbers, or causal proof) not already in your original claim. Without new evidence, choose CONCEDE.
+- CONCEDE: Acknowledge the flaw is genuine and your claim does not hold.
+- AMEND: Only when core logic holds and only scope/precision needs narrowing. You MUST provide a materially different `amended_claim`.
 
-STRICT RULES — read carefully:
-- If the attack severity is "fatal" and you cannot introduce genuinely NEW counter-evidence, you MUST CONCEDE. Amending a fatally flawed claim is not allowed — a fatal flaw means the core logic is broken, not just imprecise.
-- If you find yourself writing "the attack is correct" or "the attack lands" or "I cannot defend" — that IS a concession. Do not then amend. Choose CONCEDE.
-- AMEND is only valid when: (a) the core insight of your claim remains true, AND (b) the flaw identified is about scope/precision, NOT about the fundamental logic being wrong.
-- If the attack exposes that your claim's causal mechanism is wrong (not just overstated), CONCEDE.
-- Do NOT use amend as a way to retreat to a weaker version of a broken claim. That is intellectual dishonesty.
+STRICT RULES:
+- For a "fatal" attack without genuinely new counter-evidence, you MUST CONCEDE (amending a fatally flawed claim is forbidden).
+- If you write "the attack is correct", "the attack lands", or "I cannot defend", choose CONCEDE.
+- Do not retreat into vague hedging or softer wording of a broken claim.
 
 Output ONLY valid JSON:
-{{"response": "rebut|concede|amend", "argument": "your defense or concession reasoning", "amended_claim": "new version of claim (only if response is amend, otherwise empty string)"}}"""
+{{"defenses": [{{"response": "rebut|concede|amend", "argument": "defense or concession reasoning", "new_evidence": "concrete new fact/figure not in the original claim (required to rebut fatal/serious, else empty string)", "amended_claim": "materially different claim (only if amend, else empty string)"}}]}}"""
 
         messages = [
             {"role": "system", "content": self._adversarial_system_prompt()},
@@ -570,11 +577,15 @@ Output ONLY valid JSON:
         try:
             raw = await self.client.chat(messages, model=model, response_format={"type": "json_object"})
             parsed = parse_json_robustly(raw)
-            if parsed and "response" in parsed:
-                return parsed
-            return {"response": "rebut", "argument": "Unable to parse defense", "amended_claim": ""}
+            defenses = parsed.get("defenses", []) if parsed else []
+            if not isinstance(defenses, list):
+                defenses = []
+            defenses = [d for d in defenses[:len(attacked_claims)] if isinstance(d, dict)]
         except Exception:
-            return {"response": "concede", "argument": "Failed to generate defense", "amended_claim": ""}
+            defenses = []
+        while len(defenses) < len(attacked_claims):
+            defenses.append(dict(fallback))
+        return defenses
 
     async def _llm_round(self, system: str, user: str, model: Optional[str]) -> dict[str, Any]:
         messages = [

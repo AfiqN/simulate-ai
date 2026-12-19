@@ -297,3 +297,50 @@ def test_serialize_decisions_multiple():
 
 def test_serialize_decisions_empty():
     assert _serialize_decisions([]) == []
+
+
+def test_compare_runs_canonical_v1_vs_v2_diff():
+    from src.export.comparison import compare_runs
+
+    run_a = {
+        "schema": {"scenario_name": "SSO v1"},
+        "agents": [{"id": "A1"}, {"id": "A2"}],
+        "resilience_metrics": {"verdict": "Fragile", "decision_stability": 0.5, "utility_drift_mean": -0.2},
+        "rounds": {
+            "r2": [{"id": "A1", "utility": -0.4}, {"id": "A2", "utility": -0.2}],
+            "r3": [{"id": "A1", "utility": -0.5}, {"id": "A2", "utility": -0.3}],
+        },
+        "adversarial_result": {
+            "survival_rate": 0.25, "surviving_count": 1, "defeated_count": 3, "key_defeats": ["SOC2 gap"],
+        },
+    }
+    run_b = {
+        "schema": {"scenario_name": "SSO v2"},
+        "agents": [{"id": "A1"}, {"id": "A2"}],
+        "resilience_metrics": {
+            "verdict": "Resilient", "decision_stability": 0.8, "utility_drift_mean": 0.1,
+            "mean_utility_r2": 0.2, "mean_utility_r3": 0.3,
+        },
+        "adversarial_result": {
+            "survival_rate": 0.75, "surviving_count": 3, "defeated_count": 1, "key_defeats": ["minor lag"],
+        },
+    }
+    diff = compare_runs(run_a, run_b)
+    assert diff["verdict"] == {"run_a": "Fragile", "run_b": "Resilient", "changed": True, "direction": "improved"}
+    assert diff["stability"]["mean_utility_r2"] == {"run_a": -0.3, "run_b": 0.2, "delta": 0.5}
+    assert diff["stability"]["mean_utility_r3"] == {"run_a": -0.4, "run_b": 0.3, "delta": 0.7}
+    assert diff["adversarial"]["survival_rate"]["delta"] == pytest.approx(0.5)
+    assert diff["adversarial"]["defeated_count"]["delta"] == -2
+    assert diff["adversarial"]["run_a_key_defeats"] == ["SOC2 gap"]
+    assert diff["meta"]["run_a_scenario"] == "SSO v1"
+    assert diff["meta"]["run_a_agents"] == 2
+
+
+def test_load_run_data_prefers_canonical_result_json(tmp_path):
+    from src.export.comparison import load_run_data
+
+    (tmp_path / "result.json").write_text(json.dumps({"scenario_name": "new"}), encoding="utf-8")
+    (tmp_path / "metrics.json").write_text(json.dumps({"scenario_name": "old"}), encoding="utf-8")
+    assert load_run_data(tmp_path)["scenario_name"] == "new"
+    with pytest.raises(FileNotFoundError):
+        load_run_data(tmp_path / "missing")
